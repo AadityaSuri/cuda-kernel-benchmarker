@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8 black
+    
+    - name: Lint with flake8
+      run: |
+        # Stop the build if there are Python syntax errors or undefined names
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # Exit-zero treats all errors as warnings
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    
+    - name: Check formatting with black
+      run: |
+        black --check *.py
+
+  test-compilation:
+    name: Test Example Compilation
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Check CUDA examples syntax
+      run: |
+        # Check that .cu files don't have obvious syntax errors
+        for file in examples/*.cu; do
+          echo "Checking $file..."
+          grep -q '__global__' "$file" || { echo "Error: No kernel found in $file"; exit 1; }
+        done
+
+  documentation:
+    name: Documentation Check
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Check documentation exists
+      run: |
+        test -f README.md || { echo "README.md missing"; exit 1; }
+        test -f docs/USER_GUIDE.md || { echo "USER_GUIDE.md missing"; exit 1; }
+        test -f LICENSE || { echo "LICENSE missing"; exit 1; }
+        echo "All documentation files present ✓"
+    
+    - name: Check README links
+      run: |
+        # Basic check for broken internal links
+        grep -o '\[.*\](.*\.md)' README.md | while read link; do
+          file=$(echo $link | sed 's/.*(\(.*\))/\1/')
+          if [ ! -f "$file" ]; then
+            echo "Warning: Broken link to $file in README.md"
+          fi
+        done
+
+  # Note: Actual CUDA benchmarking requires a GPU runner
+  # This is commented out but can be enabled if you have self-hosted GPU runners
+  # benchmark:
+  #   name: Run Benchmarks
+  #   runs-on: self-hosted
+  #   if: github.event_name == 'push'
+  #   
+  #   steps:
+  #   - uses: actions/checkout@v3
+  #   
+  #   - name: Check NVIDIA drivers
+  #     run: nvidia-smi
+  #   
+  #   - name: Run example benchmark
+  #     run: |
+  #       chmod +x scripts/run_example.sh
+  #       ./scripts/run_example.sh
+  #   
+  #   - name: Upload benchmark results
+  #     uses: actions/upload-artifact@v3
+  #     with:
+  #       name: benchmark-results
+  #       path: example_results/

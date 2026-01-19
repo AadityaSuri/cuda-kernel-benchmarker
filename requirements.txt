@@ -1,0 +1,15 @@
+# CUDA Kernel Benchmarker - Python Dependencies
+
+# Optional: For visualization features
+matplotlib>=3.3.0
+numpy>=1.19.0
+
+# Optional: For enhanced data analysis
+pandas>=1.1.0
+
+# Note: Core benchmarking functionality works without any pip packages
+# System requirements (not pip-installable):
+# - NVIDIA CUDA Toolkit (11.0+)
+# - NVIDIA Nsight Compute (ncu)
+# - NVIDIA Nsight Systems (nsys) - optional
+# - Python 3.6+
